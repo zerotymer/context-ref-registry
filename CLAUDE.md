@@ -25,7 +25,7 @@ LLM Reference Registry — 코딩 에이전트(Codex, Claude Code, Cursor 등)�
 | 스키마 자동 적용 | 컨테이너 startup `entrypoint.sh` → `alembic upgrade head` (빈 볼륨에 SQLite DB 자동 생성, 멱등) | 완료 |
 | 에이전트 API 게이트웨이 | Next BFF Route Handler `/api/v1/*` → 백엔드 프록시(API Key passthrough, OkResponse 봉투 미해제) | 완료 |
 | MCP HTTP transport (단계 A) | stdio 폐기 → `api` 앱 `/mcp` streamable-http 마운트, API Key 인증 ASGI 미들웨어, 7개 tool에 프로젝트 범위 필터 | 완료 |
-| MCP HTTP transport (단계 C) | Next BFF 스트리밍 프록시 `/api/v1/mcp` → 백엔드 `/mcp/` (SSE/청크 pipe, 세션·프로토콜 헤더 passthrough, 쿠키 차단). 에이전트 MCP 진입점 단일화 | 완료 |
+| MCP HTTP transport (단계 C) | Next BFF 스트리밍 프록시 `/api/v1/mcp` → 백엔드 `/api/v1/mcp/` (SSE/청크 pipe, 세션·프로토콜 헤더 passthrough, 쿠키 차단). 에이전트 MCP 진입점 단일화 | 완료 |
 | UI_AREA 목업 HTML | `GET /entities/{id}/mockup` — UI_AREA `metadata.mockup` → 서버사이드 정적 HTML 렌더 (미저장, XSS 이스케이프, BFF passthrough) | 완료 |
 | Ingest 식별자 반환 | `POST /ingest/batch` 응답 `entities[]` — 입력 index ↔ 저장 entity_id 매핑 (operation·활성 alias 동봉, 재조회 불필요) | 완료 |
 | Bundle Graph 탭 | `/bundle` 탐색기 Graph 탭 — AntV G6 d3-force 관계도 (degree 비례 노드, `next/dynamic` 지연 로딩) | 완료 |
@@ -38,7 +38,7 @@ LLM Reference Registry — 코딩 에이전트(Codex, Claude Code, Cursor 등)�
 
 - **Backend**: FastAPI (Python 3.12) + SQLAlchemy 2.x (async) + Alembic
 - **DB**: SQLite (WAL, 단일 파일 `/data/registry.db`) + JSON metadata
-- **MCP**: Python MCP SDK — read-only, streamable-http (`api` 앱 `/mcp` 마운트, `Authorization: Bearer` API Key 인증)
+- **MCP**: Python MCP SDK — read-only, streamable-http (`api` 앱 `/api/v1/mcp` 마운트, `Authorization: Bearer` API Key 인증)
 - **Deployment**: Docker Compose
 - **Package Manager**: uv
 
@@ -65,7 +65,7 @@ docker-compose.override.yml  # dev 전용 (--reload + app 소스 바인드)
 backend/                # FastAPI 앱 — 상세 구조는 backend/CLAUDE.md 참조
 frontend/               # Next.js 관리자 콘솔 — BFF 패턴 (Server Actions)
                         #   + 에이전트 API 게이트웨이 (src/app/api/v1/[...path] → 백엔드 프록시)
-                        #   + MCP 스트리밍 프록시 (src/app/api/v1/mcp/[[...path]] → 백엔드 /mcp/)
+                        #   + MCP 스트리밍 프록시 (src/app/api/v1/mcp/[[...path]] → 백엔드 /api/v1/mcp/)
 ci/                     # PR 참조 검증 스크립트 (validate-pr-refs.py)
 .github/workflows/      # ci.yml(테스트) · release.yml(v* 태그 → GHCR·Docker Hub) · pr-validate-refs.yml
 docs/                   # 설계 문서 00~12 (12: 리버스 프록시 안내)
